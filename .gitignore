@@ -1,0 +1,93 @@
+# Python bytecode and cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+
+# Virtual environments
+venv/
+.venv/
+env/
+.env/
+ENV/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+
+# Hugging Face and local model cache
+.cache/
+.cache_huggingface/
+.huggingface/
+**/.cache/
+**/.cache_huggingface/
+
+# Dataset and analysis outputs
+Data Analysis/
+data_analysis/
+**/Data Analysis/
+**/data_analysis/
+
+# Validation data
+validation/
+**/validation/
+
+# Parquet and large local data files
+*.parquet
+*.csv
+*.jsonl
+
+# Embeddings and vector indexes
+*.faiss
+*.index
+*.bin
+*.npy
+*.npz
+embeddings/
+indexes/
+artifacts/
+
+# Jupyter temporary files
+*.ipynb_checkpoints
+.jupyter/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# IDE settings
+.vscode/
+.idea/
+
+# Operating-system files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.temp
+
+#Download Parquet
+Download_Parquet.py
+./Download_Parquet.py
