@@ -88,6 +88,7 @@ Thumbs.db
 *.tmp
 *.temp
 
-#Download Parquet
-Download_Parquet.py
-./Download_Parquet.py
+# #Download Parquet
+# Download_Parquet.py
+# ./Download_Parquet.py
+.env    
