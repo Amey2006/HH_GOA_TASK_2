@@ -778,7 +778,7 @@ load_dotenv()
 INDEX_PATH = "vector_store/faiss_index.bin"
 DOCUMENTS_PATH = "vector_store/documents.pkl"
 ONNX_MODEL_DIR = "vector_store/onnx_bge"
-GROQ_MODEL_NAME = "llama-3.1-8b-instant"
+GROQ_MODEL_NAME = "openai/gpt-oss-20b"
 
 class OptimizedFastRAG:
     def __init__(self):
