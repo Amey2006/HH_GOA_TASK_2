@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Voice RAG Console · HH Goa 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0A1420;
+      --bg-elevated: #0F1E2E;
+      --bg-card: #12212F;
+      --line: #1F3040;
+      --text-primary: #EAF2F5;
+      --text-muted: #7C93A3;
+      --text-dim: #4A5D6B;
+      --accent-gold: #F5A623;
+      --accent-gold-dim: #B87F1E;
+      --accent-cyan: #4FD8E8;
+      --danger: #FF6B6B;
+      --success: #5FD98A;
+      --radius: 14px;
+      --font-display: 'Space Grotesk', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background:
+        radial-gradient(ellipse 900px 500px at 50% -10%, rgba(245, 166, 35, 0.09), transparent 60%),
+        radial-gradient(ellipse 700px 500px at 90% 10%, rgba(79, 216, 232, 0.06), transparent 55%),
+        var(--bg);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+
+    header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 36px;
+      animation: fadeUp .6s ease both;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: .18em;
+      color: var(--accent-gold);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: clamp(28px, 4.4vw, 42px);
+      margin: 0 0 8px;
+      letter-spacing: -.01em;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 15px;
+      max-width: 480px;
+    }
+
+    /* ---------- Mic console (signature element) ---------- */
+    .console {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      margin: 36px 0 28px;
+      animation: fadeUp .7s ease .1s both;
+    }
+
+    .mic-stage {
+      position: relative;
+      width: 180px;
+      height: 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 1px solid rgba(79, 216, 232, 0.25);
+      pointer-events: none;
+    }
+
+    .ring1 {
+      width: 100%;
+      height: 100%;
+    }
+
+    .ring2 {
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+    }
+
+    .mic-btn {
+      position: relative;
+      z-index: 2;
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      background: linear-gradient(160deg, #16283A, #0D1A26);
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform .15s ease, box-shadow .25s ease, border-color .25s ease;
+      box-shadow: 0 0 0 0 rgba(245, 166, 35, 0);
+    }
+
+    .mic-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-gold-dim);
+    }
+
+    .mic-btn:focus-visible {
+      outline: 2px solid var(--accent-cyan);
+      outline-offset: 4px;
+    }
+
+    .mic-btn svg {
+      width: 34px;
+      height: 34px;
+      fill: none;
+      stroke: var(--text-primary);
+      stroke-width: 1.6;
+      transition: stroke .2s;
+    }
+
+    .mic-btn.recording {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 8px rgba(255, 107, 107, 0.08);
+    }
+
+    .mic-btn.recording svg {
+      stroke: var(--danger);
+    }
+
+    .mic-btn.busy {
+      border-color: var(--accent-cyan);
+    }
+
+    .mic-btn.busy svg {
+      stroke: var(--accent-cyan);
+    }
+
+    .ring.pulse {
+      animation: pulseRing 1.6s ease-out infinite;
+    }
+
+    .state-label {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      letter-spacing: .08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      min-height: 16px;
+    }
+
+    .state-label.active {
+      color: var(--accent-cyan);
+    }
+
+    .state-label.err {
+      color: var(--danger);
+    }
+
+    .bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 28px;
+    }
+
+    .bars span {
+      width: 3px;
+      background: var(--accent-cyan);
+      border-radius: 2px;
+      height: 4px;
+      transition: height .08s ease;
+      opacity: .85;
+    }
+
+    /* ---------- Text input row ---------- */
+    .text-row {
+      display: flex;
+      gap: 10px;
+      margin: 8px 0 30px;
+      animation: fadeUp .7s ease .15s both;
+    }
+
+    .text-row input[type=text] {
+      flex: 1;
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 13px 16px;
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 14.5px;
+    }
+
+    .text-row input[type=text]:focus {
+      outline: none;
+      border-color: var(--accent-gold-dim);
+    }
+
+    .text-row input[type=text]::placeholder {
+      color: var(--text-dim);
+    }
+
+    select#langSelect {
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      padding: 0 10px;
+    }
+
+    .send-btn {
+      background: var(--accent-gold);
+      color: #1a1200;
+      border: none;
+      border-radius: 10px;
+      padding: 0 20px;
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: filter .15s;
+    }
+
+    .send-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .send-btn:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    /* ---------- Telemetry strip ---------- */
+    .telemetry {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 14px 16px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      margin-bottom: 22px;
+      min-height: 20px;
+    }
+
+    .telemetry:empty {
+      display: none;
+    }
+
+    .chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      background: #0B1622;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 5px 9px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      opacity: 0;
+      animation: chipIn .35s ease forwards;
+    }
+
+    .chip .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    .chip.slow .dot {
+      background: var(--accent-gold);
+    }
+
+    .chip.err .dot {
+      background: var(--danger);
+    }
+
+    .chip b {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    /* ---------- Result card ---------- */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      margin-bottom: 16px;
+      animation: fadeUp .4s ease both;
+    }
+
+    .card.guardrail {
+      border-color: rgba(255, 107, 107, .35);
+      background: linear-gradient(180deg, rgba(255, 107, 107, .06), var(--bg-card) 40%);
+    }
+
+    .row-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: .04em;
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      color: var(--text-muted);
+    }
+
+    .badge.lang {
+      color: var(--accent-cyan);
+      border-color: rgba(79, 216, 232, .3);
+    }
+
+    .badge.grounded {
+      color: var(--success);
+      border-color: rgba(95, 217, 138, .3);
+    }
+
+    .badge.refused {
+      color: var(--danger);
+      border-color: rgba(255, 107, 107, .35);
+    }
+
+    .label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: .1em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .transcript {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+
+    .answer {
+      font-size: 18px;
+      line-height: 1.6;
+      font-family: var(--font-body);
+    }
+
+    .sources {
+      margin-top: 8px;
+    }
+
+    .sources-toggle {
+      background: none;
+      border: none;
+      color: var(--accent-gold);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sources-list {
+      display: none;
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sources-list.open {
+      display: flex;
+    }
+
+    .source-item {
+      background: #0B1622;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .source-item .meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+
+    .source-item .meta .score {
+      color: var(--accent-cyan);
+    }
+
+    .source-item .txt {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* ---------- Footer latency bar ---------- */
+    footer {
+      margin-top: 30px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .stat-group {
+      display: flex;
+      gap: 18px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-dim);
+    }
+
+    .stat-group b {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .footer-note {
+      font-size: 11px;
+      color: var(--text-dim);
+      max-width: 420px;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes pulseRing {
+      0% {
+        transform: scale(0.9);
+        opacity: .55;
+      }
+
+      100% {
+        transform: scale(1.55);
+        opacity: 0;
+      }
+    }
+
+    @keyframes chipIn {
+      from {
+        opacity: 0;
+        transform: translateY(3px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">HH Goa 2026 · Task 2</div>
+      <h1>Voice RAG Console</h1>
+      <div class="subtitle">Speak in any major Indian language. Sarvam transcribes &amp; translates, FAISS retrieves
+        from MS&nbsp;MARCO passages in‑RAM, Groq answers — grounded, or not at all.</div>
+    </header>
+
+    <div class="console">
+      <div class="mic-stage">
+        <div class="ring ring1" id="ring1"></div>
+        <div class="ring ring2" id="ring2"></div>
+        <button class="mic-btn" id="micBtn" aria-label="Start recording">
+          <svg id="micIcon" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M12 3a3 3 0 0 1 3 3v6a3 3 0 1 1-6 0V6a3 3 0 0 1 3-3Z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 0 1-14 0M12 18v3" />
+          </svg>
+        </button>
+      </div>
+      <div class="bars" id="bars" aria-hidden="true"></div>
+      <div class="state-label" id="stateLabel">Tap to speak</div>
+    </div>
+
+    <div class="text-row">
+      <select id="langSelect" aria-label="Query language for typed text">
+        <option value="auto">Auto‑detect</option>
+        <option value="en-IN">English</option>
+        <option value="hi-IN">हिंदी</option>
+        <option value="bn-IN">বাংলা</option>
+        <option value="ta-IN">தமிழ்</option>
+        <option value="te-IN">తెలుగు</option>
+        <option value="mr-IN">मराठी</option>
+        <option value="gu-IN">ગુજરાતી</option>
+        <option value="kn-IN">ಕನ್ನಡ</option>
+        <option value="ml-IN">മലയാളം</option>
+        <option value="pa-IN">ਪੰਜਾਬੀ</option>
+        <option value="ur-IN">اردو</option>
+      </select>
+      <input type="text" id="textInput" placeholder="…or type your question here" />
+      <button class="send-btn" id="sendBtn">Ask</button>
+    </div>
+
+    <div class="telemetry" id="telemetry"></div>
+
+    <div id="results"></div>
+
+    <footer>
+      <div class="stat-group" id="latencyStats">
+        <span>P50 <b id="p50">–</b></span>
+        <span>P70 <b id="p70">–</b></span>
+        <span>P100 <b id="p100">–</b></span>
+      </div>
+      <div class="footer-note">Retrieval‑pipeline latency (embed + FAISS search, in‑process). End‑to‑end timing includes
+        third‑party Sarvam/Groq network calls — see README.</div>
+    </footer>
+  </div>
+
+  <script>
+    const API = "";
+    const micBtn = document.getElementById('micBtn');
+    const stateLabel = document.getElementById('stateLabel');
+    const bars = document.getElementById('bars');
+    const ring2 = document.getElementById('ring2');
+    const telemetry = document.getElementById('telemetry');
+    const results = document.getElementById('results');
+    const textInput = document.getElementById('textInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const langSelect = document.getElementById('langSelect');
+
+    for (let i = 0; i < 24; i++) { const s = document.createElement('span'); bars.appendChild(s); }
+    const barEls = bars.querySelectorAll('span');
+
+    let mediaRecorder, audioChunks = [], recording = false;
+    let audioCtx, analyser, sourceNode, rafId;
+
+    function setState(text, mode) {
+      stateLabel.textContent = text;
+      stateLabel.className = 'state-label' + (mode ? ' ' + mode : '');
+    }
+
+    async function startRecording() {
+      try {
+        // Constrain to mono, 16kHz -- that's what Sarvam's STT model expects
+        // internally anyway, so recording at a lower rate/channel count cuts the
+        // upload payload (and therefore upload time) without any quality loss
+        // for speech. echoCancellation/noiseSuppression are on by default in
+        // most browsers when omitted, but set explicitly here for consistency.
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            channelCount: 1,
+            sampleRate: 16000,
+            echoCancellation: true,
+            noiseSuppression: true,
+          }
+        });
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+        mediaRecorder.onstop = onRecordingStop;
+        mediaRecorder.start();
+        recording = true;
+        micBtn.classList.add('recording');
+        ring2.classList.add('pulse');
+        setState('Listening…', 'active');
+
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        sourceNode = audioCtx.createMediaStreamSource(stream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 64;
+        sourceNode.connect(analyser);
+        drawBars();
+      } catch (err) {
+        setState('Microphone access denied', 'err');
+      }
+    }
+
+    function drawBars() {
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(data);
+      barEls.forEach((el, i) => {
+        const v = data[i % data.length] || 0;
+        el.style.height = Math.max(4, (v / 255) * 28) + 'px';
+      });
+      rafId = requestAnimationFrame(drawBars);
+    }
+
+    function stopRecording() {
+      if (!recording) return;
+      recording = false;
+      mediaRecorder.stop();
+      mediaRecorder.stream.getTracks().forEach(t => t.stop());
+      cancelAnimationFrame(rafId);
+      barEls.forEach(el => el.style.height = '4px');
+      micBtn.classList.remove('recording');
+      ring2.classList.remove('pulse');
+      if (audioCtx) audioCtx.close();
+    }
+
+    async function onRecordingStop() {
+      setState('Transcribing & retrieving…', 'active');
+      micBtn.classList.add('busy');
+      const blob = new Blob(audioChunks, { type: 'audio/webm' });
+      const form = new FormData();
+      form.append('audio', blob, 'query.webm');
+      try {
+        const resp = await fetch(API + '/api/query/voice', { method: 'POST', body: form });
+        const data = await resp.json();
+        renderResponse(data);
+      } catch (e) {
+        setState('Request failed — is the server running?', 'err');
+      } finally {
+        micBtn.classList.remove('busy');
+        setState('Tap to speak');
+        refreshLatencyStats();
+      }
+    }
+
+    micBtn.addEventListener('click', () => recording ? stopRecording() : startRecording());
+
+    sendBtn.addEventListener('click', sendText);
+    textInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendText(); });
+
+    async function sendText() {
+      const text = textInput.value.trim();
+      if (!text) return;
+      setState('Retrieving & generating…', 'active');
+      sendBtn.disabled = true;
+      try {
+        const resp = await fetch(API + '/api/query/text', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, source_lang: langSelect.value })
+        });
+        const data = await resp.json();
+        renderResponse(data);
+      } catch (e) {
+        setState('Request failed — is the server running?', 'err');
+      } finally {
+        sendBtn.disabled = false;
+        setState('Tap to speak');
+        refreshLatencyStats();
+      }
+    }
+
+    function renderStages(stages) {
+      telemetry.innerHTML = '';
+      stages.forEach((s, i) => {
+        const chip = document.createElement('div');
+        const cls = !s.ok ? 'err' : (s.ms > 60 ? 'slow' : '');
+        chip.className = 'chip' + (cls ? ' ' + cls : '');
+        chip.style.animationDelay = (i * 45) + 'ms';
+        chip.innerHTML = `<span class="dot"></span>${s.name} <b>${s.ms.toFixed(1)}ms</b>`;
+        telemetry.appendChild(chip);
+      });
+    }
+
+    function renderResponse(data) {
+      if (data.detail && !data.stages) { // FastAPI error shape (e.g. 503 index not loaded)
+        results.innerHTML = `<div class="card guardrail"><div class="label">Server error</div><div class="answer">${escapeHtml(data.detail)}</div></div>`;
+        return;
+      }
+      renderStages(data.stages || []);
+
+      const guardrailTriggered = data.guardrail && data.guardrail.triggered;
+      const card = document.createElement('div');
+      card.className = 'card' + (guardrailTriggered ? ' guardrail' : '');
+
+      const langBadge = `<span class="badge lang">${data.detected_language || 'en-IN'}</span>`;
+      const groundedBadge = guardrailTriggered
+        ? `<span class="badge refused">guardrail: ${data.guardrail.stage || 'triggered'}</span>`
+        : `<span class="badge grounded">grounded · conf ${(data.confidence * 100 || 0).toFixed(0)}%</span>`;
+      const retrievalBadge = `<span class="badge">retrieval ${data.retrieval_pipeline_ms?.toFixed?.(1) ?? '–'}ms</span>`;
+      const e2eBadge = `<span class="badge">end‑to‑end ${data.end_to_end_ms?.toFixed?.(1) ?? '–'}ms</span>`;
+
+      let sourcesHtml = '';
+      if (data.sources && data.sources.length) {
+        sourcesHtml = `
+      <div class="sources">
+        <button class="sources-toggle" type="button" data-count="${data.sources.length}">▸ Show retrieved passages (${data.sources.length})</button>
+        <div class="sources-list">
+          ${data.sources.map(s => `
+            <div class="source-item">
+              <div class="meta"><span>#${s.chunk_id} · ${s.strategy}${s.is_selected ? ' · is_selected' : ''}</span><span class="score">score ${s.score}</span></div>
+              <div class="txt">${escapeHtml(s.text)}</div>
+            </div>`).join('')}
+        </div>
+      </div>`;
+      }
+
+      card.innerHTML = `
+    <div class="row-badges">${langBadge}${groundedBadge}${retrievalBadge}${e2eBadge}</div>
+    ${data.transcript ? `<div class="label">You asked</div><div class="transcript">${escapeHtml(data.transcript)}</div>` : ''}
+    <div class="label">Answer</div>
+    <div class="answer">${escapeHtml(data.answer || '')}</div>
+    ${sourcesHtml}
+  `;
+      results.innerHTML = '';
+      results.appendChild(card);
+
+      const toggleBtn = card.querySelector('.sources-toggle');
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', () => {
+          const list = toggleBtn.nextElementSibling;
+          const open = list.classList.toggle('open');
+          const count = toggleBtn.dataset.count;
+          toggleBtn.textContent = open ? `▾ Hide retrieved passages (${count})` : `▸ Show retrieved passages (${count})`;
+        });
+      }
+    }
+
+    function escapeHtml(str) {
+      const d = document.createElement('div');
+      d.textContent = str;
+      return d.innerHTML;
+    }
+
+    async function refreshLatencyStats() {
+      try {
+        const resp = await fetch(API + '/api/latency/stats');
+        const data = await resp.json();
+        const rp = data.retrieval_pipeline;
+        if (rp) {
+          document.getElementById('p50').textContent = rp.p50.toFixed(1) + 'ms';
+          document.getElementById('p70').textContent = rp.p70.toFixed(1) + 'ms';
+          document.getElementById('p100').textContent = rp.p100.toFixed(1) + 'ms';
+        }
+      } catch (e) { /* server may not be up yet */ }
+    }
+    refreshLatencyStats();
+  </script>
+</body>
+
+</html>
